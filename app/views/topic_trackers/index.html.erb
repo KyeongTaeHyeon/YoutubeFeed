@@ -1,0 +1,62 @@
+<div class="max-w-4xl mx-auto px-4 py-8">
+  <div class="flex justify-between items-center mb-6">
+    <h1 class="text-2xl font-bold text-gray-900 dark:text-white">Topic Tracker</h1>
+  </div>
+
+  <% if flash[:notice] %>
+    <div class="mb-4 p-3 bg-green-100 dark:bg-green-800/30 text-green-800 dark:text-green-200 rounded-lg text-sm"><%= flash[:notice] %></div>
+  <% end %>
+  <% if flash[:alert] %>
+    <div class="mb-4 p-3 bg-red-100 dark:bg-red-800/30 text-red-800 dark:text-red-200 rounded-lg text-sm"><%= flash[:alert] %></div>
+  <% end %>
+
+  <!-- Add Keyword Form -->
+  <div class="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-6 mb-6">
+    <h2 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">Track a New Topic</h2>
+    <p class="text-sm text-gray-500 dark:text-gray-400 mb-4">Enter a keyword to automatically subscribe to Google News RSS for that topic.</p>
+    <%= form_with url: topic_trackers_path, method: :post, local: true, class: "flex gap-3" do |f| %>
+      <input type="text" name="keyword" placeholder="e.g. AI, Elon Musk, Ruby on Rails..." class="flex-1 px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-900 text-gray-900 dark:text-white placeholder-gray-400 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-sm" required>
+      <button type="submit" class="px-6 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors font-medium text-sm">
+        Track
+      </button>
+    <% end %>
+  </div>
+
+  <!-- Active Trackers -->
+  <% if @topic_trackers.any? %>
+    <div class="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden">
+      <div class="px-6 py-4 border-b border-gray-200 dark:border-gray-700">
+        <h2 class="text-lg font-semibold text-gray-900 dark:text-white">Active Topics (<%= @topic_trackers.count %>)</h2>
+      </div>
+      <ul class="divide-y divide-gray-200 dark:divide-gray-700">
+        <% @topic_trackers.each do |tracker| %>
+          <li class="px-6 py-4 flex items-center justify-between hover:bg-gray-50 dark:hover:bg-gray-750 transition-colors">
+            <div class="flex items-center space-x-3">
+              <span class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-indigo-100 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 20l4-16m2 16l4-16M6 9h14M4 15h14"/></svg>
+              </span>
+              <div>
+                <p class="text-sm font-medium text-gray-900 dark:text-white"><%= tracker.keyword %></p>
+                <p class="text-xs text-gray-500 dark:text-gray-400">
+                  Added <%= time_ago_in_words(tracker.created_at) %> ago
+                  <% if tracker.rss_feed %>
+                    · Feed: <%= tracker.rss_feed.title %>
+                  <% end %>
+                </p>
+              </div>
+            </div>
+            <%= button_to topic_tracker_path(tracker), method: :delete, class: "text-red-500 hover:text-red-700 dark:hover:text-red-400 text-sm font-medium transition-colors", data: { turbo_confirm: "Stop tracking '#{tracker.keyword}'?" } do %>
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+            <% end %>
+          </li>
+        <% end %>
+      </ul>
+    </div>
+  <% else %>
+    <div class="text-center py-12 bg-white dark:bg-gray-800 rounded-lg border border-dashed border-gray-300 dark:border-gray-700">
+      <svg class="mx-auto h-12 w-12 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 20l4-16m2 16l4-16M6 9h14M4 15h14"/></svg>
+      <h3 class="mt-2 text-sm font-medium text-gray-900 dark:text-white">No topics tracked yet</h3>
+      <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Add a keyword above to start tracking news on any topic.</p>
+    </div>
+  <% end %>
+</div>

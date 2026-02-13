@@ -1,0 +1,7 @@
+# Recurring tasks configuration
+# Check https://github.com/basecamp/solid_queue#recurring-tasks for more info
+#
+rss_fetch_job:
+  class: RssFetchJob
+  schedule: "every 1 hour"
+  queue: default

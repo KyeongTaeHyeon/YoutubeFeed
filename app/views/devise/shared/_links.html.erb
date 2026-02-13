@@ -1,0 +1,41 @@
+<div class="mt-6 flex flex-col gap-3 border-t border-gray-100 dark:border-gray-700 pt-6">
+  <%- if controller_name != 'sessions' %>
+    <div class="text-sm text-center text-gray-600 dark:text-gray-400">
+      Already have an account? 
+      <%= link_to "Log in", new_session_path(resource_name), class: "text-indigo-600 dark:text-indigo-400 font-semibold hover:underline" %>
+    </div>
+  <% end %>
+
+  <%- if devise_mapping.registerable? && controller_name != 'registrations' %>
+    <div class="text-sm text-center text-gray-600 dark:text-gray-400">
+      Don't have an account? 
+      <%= link_to "Sign up", new_registration_path(resource_name), class: "text-indigo-600 dark:text-indigo-400 font-semibold hover:underline" %>
+    </div>
+  <% end %>
+
+  <%- if devise_mapping.recoverable? && controller_name != 'passwords' && controller_name != 'registrations' %>
+    <div class="text-center">
+      <%= link_to "Forgot your password?", new_password_path(resource_name), class: "text-sm text-gray-500 hover:text-indigo-600 dark:hover:text-indigo-400" %>
+    </div>
+  <% end %>
+
+  <%- if devise_mapping.confirmable? && controller_name != 'confirmations' %>
+    <div class="text-center">
+      <%= link_to "Didn't receive confirmation instructions?", new_confirmation_path(resource_name), class: "text-sm text-gray-500 hover:text-indigo-600" %>
+    </div>
+  <% end %>
+
+  <%- if devise_mapping.lockable? && resource_class.unlock_strategy_enabled?(:email) && controller_name != 'unlocks' %>
+    <div class="text-center">
+      <%= link_to "Didn't receive unlock instructions?", new_unlock_path(resource_name), class: "text-sm text-gray-500 hover:text-indigo-600" %>
+    </div>
+  <% end %>
+
+  <%- if devise_mapping.omniauthable? %>
+    <div class="space-y-2 mt-2">
+      <%- resource_class.omniauth_providers.each do |provider| %>
+        <%= button_to "Sign in with #{OmniAuth::Utils.camelize(provider)}", omniauth_authorize_path(resource_name, provider), data: { turbo: false }, class: "w-full py-2 px-4 border border-gray-300 dark:border-gray-600 rounded-lg text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors shadow-sm" %>
+      <% end %>
+    </div>
+  <% end %>
+</div>

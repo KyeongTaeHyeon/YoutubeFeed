@@ -1,0 +1,73 @@
+
+<div class="space-y-6">
+  <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center border-b border-gray-200 dark:border-gray-700 pb-4 mb-8 gap-4">
+    <h1 class="text-3xl font-extrabold text-gray-900 dark:text-white tracking-tight">Latest Videos</h1>
+    <div class="flex flex-col items-end shrink-0">
+      <div class="flex flex-col items-end">
+        <div class="flex items-center gap-3">
+          <%= button_to sync_path, method: :post, class: "flex items-center gap-2 px-3 py-1.5 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg shadow-sm transition-all active:scale-95 group", data: { turbo_confirm: "최신 데이터를 불러오시겠습니까? (1~2분 소요)" } do %>
+            <svg class="h-4 w-4 group-hover:animate-spin" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+            Sync Now
+          <% end %>
+          <div class="px-3 py-1.5 bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 shadow-sm flex items-center gap-2">
+            <svg class="h-4 w-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            <div class="flex flex-col">
+              <span class="text-[10px] text-gray-400 font-bold uppercase tracking-wider">Last Synced</span>
+              <span class="text-xs text-gray-700 dark:text-gray-300 font-medium">
+                <%= @last_sync ? "#{time_ago_in_words(@last_sync)} ago" : "Never" %>
+              </span>
+            </div>
+          </div>
+        </div>
+        <p class="text-[10px] text-gray-400 mt-1 mr-1">Autosync is active every hour</p>
+      </div>
+    </div>
+  </div>
+
+  <% if @videos.any? %>
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+      <% @videos.each do |video| %>
+        <div class="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden hover:shadow-md transition-shadow duration-200 flex flex-col h-full">
+          <%= link_to video_path(video), class: "block relative group" do %>
+            <div class="aspect-w-16 aspect-h-9 bg-gray-200 dark:bg-gray-700 relative pb-[56.25%]">
+               <img src="<%= video.thumbnail_url %>" alt="<%= video.title %>" class="absolute h-full w-full object-cover group-hover:opacity-90 transition-opacity">
+               <div class="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                 <svg class="w-12 h-12 text-white drop-shadow-lg" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+               </div>
+            </div>
+          <% end %>
+          
+          <div class="p-4 flex flex-col flex-1">
+            <h3 class="text-base font-semibold text-gray-900 dark:text-white line-clamp-2 mb-2 leading-snug">
+              <%= link_to video.title, video_path(video), class: "hover:text-red-600 dark:hover:text-red-400" %>
+            </h3>
+            
+            <div class="mt-auto pt-2 flex items-center justify-between">
+              <div class="flex items-center min-w-0">
+                <% if video.channel.thumbnail_url.present? %>
+                  <img src="<%= video.channel.thumbnail_url %>" class="w-6 h-6 rounded-full mr-2 flex-shrink-0">
+                <% end %>
+                <p class="text-xs text-gray-600 dark:text-gray-400 truncate font-medium"><%= video.channel.title %></p>
+              </div>
+            </div>
+            <p class="text-xs text-gray-400 mt-1"><%= time_ago_in_words(video.published_at) %> ago</p>
+          </div>
+        </div>
+      <% end %>
+    </div>
+  <% else %>
+    <div class="flex flex-col items-center justify-center py-24 text-center">
+      <div class="bg-gray-100 dark:bg-gray-800 rounded-full p-6 mb-4">
+        <svg class="w-12 h-12 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+      </div>
+      <h3 class="text-lg font-medium text-gray-900 dark:text-white">No videos found</h3>
+      <p class="mt-1 text-gray-500 dark:text-gray-400">Get started by subscribing to YouTube channels.</p>
+      <div class="mt-6">
+        <%= link_to new_channel_path, class: "inline-flex items-center px-4 py-2 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-indigo-600 hover:bg-indigo-700" do %>
+          <svg class="-ml-1 mr-2 h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path></svg>
+          Add Channel
+        <% end %>
+      </div>
+    </div>
+  <% end %>
+</div>

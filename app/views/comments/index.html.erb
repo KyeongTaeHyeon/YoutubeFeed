@@ -1,0 +1,71 @@
+<div class="max-w-4xl mx-auto px-4 py-8">
+  <div class="mb-6">
+    <h1 class="text-2xl font-bold text-gray-900 dark:text-white mb-1">
+      <%= @article.translated_title.presence || @article.title %>
+    </h1>
+    <div class="flex items-center space-x-3 text-sm text-gray-500 dark:text-gray-400">
+      <span><%= @article.rss_feed.title %></span>
+      <span>&bull;</span>
+      <span><%= time_ago_in_words(@article.published_at) %> ago</span>
+      <span>&bull;</span>
+      <a href="<%= @article.url %>" target="_blank" class="text-indigo-600 dark:text-indigo-400 hover:underline">Read Original &rarr;</a>
+    </div>
+  </div>
+
+  <% if flash[:notice] %>
+    <div class="mb-4 p-3 bg-green-100 dark:bg-green-800/30 text-green-800 dark:text-green-200 rounded-lg text-sm"><%= flash[:notice] %></div>
+  <% end %>
+  <% if flash[:alert] %>
+    <div class="mb-4 p-3 bg-red-100 dark:bg-red-800/30 text-red-800 dark:text-red-200 rounded-lg text-sm"><%= flash[:alert] %></div>
+  <% end %>
+
+  <!-- Add Comment Form -->
+  <div class="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-6 mb-6">
+    <h2 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">Add a Comment</h2>
+    <%= form_with model: @comment, url: rss_article_comments_path(@article), local: true, class: "space-y-4" do |f| %>
+      <div>
+        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Name</label>
+        <%= f.text_field :author, placeholder: "Your name", class: "w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-900 text-gray-900 dark:text-white placeholder-gray-400 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-sm", required: true %>
+      </div>
+      <div>
+        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Comment</label>
+        <%= f.text_area :body, placeholder: "Write your comment...", rows: 3, class: "w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-900 text-gray-900 dark:text-white placeholder-gray-400 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-sm", required: true %>
+      </div>
+      <button type="submit" class="px-6 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors font-medium text-sm">
+        Post Comment
+      </button>
+    <% end %>
+  </div>
+
+  <!-- Comments List -->
+  <% if @comments.any? %>
+    <div class="space-y-4">
+      <h2 class="text-lg font-semibold text-gray-900 dark:text-white">Comments (<%= @comments.count %>)</h2>
+      <% @comments.each do |comment| %>
+        <div class="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-5">
+          <div class="flex items-center justify-between mb-2">
+            <div class="flex items-center space-x-2">
+              <span class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-indigo-100 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400 text-sm font-bold">
+                <%= comment.author[0]&.upcase %>
+              </span>
+              <span class="text-sm font-semibold text-gray-900 dark:text-white"><%= comment.author %></span>
+              <span class="text-xs text-gray-400"><%= time_ago_in_words(comment.created_at) %> ago</span>
+            </div>
+            <%= button_to rss_article_comment_path(@article, comment), method: :delete, class: "text-gray-400 hover:text-red-500 transition-colors", data: { turbo_confirm: "Delete this comment?" } do %>
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+            <% end %>
+          </div>
+          <p class="text-sm text-gray-700 dark:text-gray-300 whitespace-pre-wrap"><%= comment.body %></p>
+        </div>
+      <% end %>
+    </div>
+  <% else %>
+    <div class="text-center py-8 text-gray-500 dark:text-gray-400 text-sm">
+      No comments yet. Be the first to comment!
+    </div>
+  <% end %>
+
+  <div class="mt-6">
+    <%= link_to "&larr; Back to News".html_safe, rss_articles_path, class: "text-indigo-600 dark:text-indigo-400 hover:underline text-sm font-medium" %>
+  </div>
+</div>

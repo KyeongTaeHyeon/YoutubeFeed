@@ -1,0 +1,6 @@
+Category.find_or_create_by(name: 'News')
+Category.find_or_create_by(name: 'Tech')
+Category.find_or_create_by(name: 'Entertainment')
+Category.find_or_create_by(name: 'Education')
+Category.find_or_create_by(name: 'Music')
+Category.find_or_create_by(name: 'Gaming')

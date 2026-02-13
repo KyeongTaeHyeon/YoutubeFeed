@@ -1,0 +1,17 @@
+# Read about fixtures at https://api.rubyonrails.org/classes/ActiveRecord/FixtureSet.html
+
+one:
+  title: MyString
+  video_id: MyString
+  published_at: 2026-02-11 00:54:27
+  description: MyText
+  thumbnail_url: MyString
+  channel: one
+
+two:
+  title: MyString
+  video_id: MyString
+  published_at: 2026-02-11 00:54:27
+  description: MyText
+  thumbnail_url: MyString
+  channel: two

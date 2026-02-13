@@ -1,0 +1,58 @@
+<div class="max-w-4xl mx-auto px-4 py-8">
+  <div class="flex justify-between items-center mb-6">
+    <h1 class="text-2xl font-bold text-gray-900 dark:text-white">Newsletter Preview</h1>
+  </div>
+
+  <% if flash[:notice] %>
+    <div class="mb-4 p-3 bg-green-100 dark:bg-green-800/30 text-green-800 dark:text-green-200 rounded-lg text-sm"><%= flash[:notice] %></div>
+  <% end %>
+  <% if flash[:alert] %>
+    <div class="mb-4 p-3 bg-red-100 dark:bg-red-800/30 text-red-800 dark:text-red-200 rounded-lg text-sm"><%= flash[:alert] %></div>
+  <% end %>
+
+  <% if @articles.any? %>
+    <!-- Send Form -->
+    <div class="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-6 mb-6">
+      <h2 class="text-lg font-semibold text-gray-900 dark:text-white mb-2">Send Digest Email</h2>
+      <p class="text-sm text-gray-500 dark:text-gray-400 mb-4">Send the saved articles below as a newsletter digest.</p>
+      <%= form_with url: send_newsletter_path, method: :post, local: true, class: "flex gap-3" do |f| %>
+        <input type="email" name="email" placeholder="recipient@example.com" class="flex-1 px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-900 text-gray-900 dark:text-white placeholder-gray-400 focus:ring-2 focus:ring-indigo-500 text-sm" required>
+        <button type="submit" class="px-6 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors font-medium text-sm">
+          Send Newsletter
+        </button>
+      <% end %>
+    </div>
+
+    <!-- Preview -->
+    <div class="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden">
+      <div class="px-6 py-4 border-b border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-750">
+        <h2 class="text-lg font-semibold text-gray-900 dark:text-white">Saved Articles (<%= @articles.count %>)</h2>
+        <p class="text-xs text-gray-500 dark:text-gray-400">These saved articles will be included in the newsletter.</p>
+      </div>
+      <ul class="divide-y divide-gray-200 dark:divide-gray-700">
+        <% @articles.each do |article| %>
+          <li class="px-6 py-4 hover:bg-gray-50 dark:hover:bg-gray-750 transition-colors">
+            <div class="flex items-center justify-between">
+              <div class="flex-1 min-w-0">
+                <p class="text-sm font-medium text-gray-900 dark:text-white truncate">
+                  <%= article.translated_title.presence || article.title %>
+                </p>
+                <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                  <%= article.rss_feed.title %> · <%= time_ago_in_words(article.published_at) %> ago
+                </p>
+              </div>
+              <a href="<%= article.url %>" target="_blank" class="ml-4 text-indigo-600 dark:text-indigo-400 text-xs hover:underline">View &rarr;</a>
+            </div>
+          </li>
+        <% end %>
+      </ul>
+    </div>
+  <% else %>
+    <div class="text-center py-12 bg-white dark:bg-gray-800 rounded-lg border border-dashed border-gray-300 dark:border-gray-700">
+      <svg class="mx-auto h-12 w-12 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+      <h3 class="mt-2 text-sm font-medium text-gray-900 dark:text-white">No saved articles</h3>
+      <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Save articles by clicking the star icon, then come back here to send a digest.</p>
+      <%= link_to "Browse News", rss_articles_path, class: "mt-4 inline-flex items-center px-4 py-2 bg-indigo-600 text-white text-sm rounded-lg hover:bg-indigo-700" %>
+    </div>
+  <% end %>
+</div>
