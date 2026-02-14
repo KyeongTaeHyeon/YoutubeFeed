@@ -27,8 +27,5 @@ class VideoFetchJob < ApplicationJob
     end
     
     Rails.logger.info "VideoFetchJob completed."
-    
-    # Schedule next run in 1 hour
-    self.class.set(wait: 1.hour).perform_later
   end
 end

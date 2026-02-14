@@ -76,6 +76,35 @@ class YoutubeService
     end
   end
 
+  def fetch_video_transcript(video_id)
+    # This is a simplified version of fetching transcripts.
+    # In a real production environment, you might use a dedicated gem or an external API.
+    # For now, we will use a common scraping-based approach or a placeholder that explains the logic.
+    # YouTube transcripts are usually available at a specific URL in XML/JSON format.
+    
+    begin
+      # 1. Get video page to find the caption track URL
+      video_url = "https://www.youtube.com/watch?v=#{video_id}"
+      response = HTTParty.get(video_url)
+      return nil unless response.success?
+
+      # 2. Extract caption data from the page (this is a simplified regex)
+      # In practice, using a gem like 'youtube-transcript' is much more robust.
+      if response.body =~ /"captionTracks":\[\{"baseUrl":"([^"]+)"/
+        caption_url = $1.gsub('\u0026', '&')
+        caption_response = HTTParty.get(caption_url)
+        return nil unless caption_response.success?
+        
+        # 3. Clean up XML tags to get plain text
+        transcript = caption_response.body.gsub(/<[^>]+>/, ' ').gsub(/\s+/, ' ').strip
+        return transcript
+      end
+    rescue => e
+      Rails.logger.error "Error fetching transcript for #{video_id}: #{e.message}"
+    end
+    nil
+  end
+
   private
 
   def request(path, params)
@@ -95,22 +124,26 @@ class YoutubeService
   end
 
   def resolve_channel_id(input)
+    # Decode input in case it's URL encoded (especially for Korean handles)
+    decoded_input = CGI.unescape(input)
+
     # If input looks like a channel ID (starts with UC and 24 chars)
-    return input if input.match?(/^UC[\w-]{21,22}$/)
+    return decoded_input if decoded_input.match?(/^UC[\w-]{21,22}$/)
 
     # Handle full URLs
-    if input.include?('youtube.com') || input.include?('youtu.be')
-      # simple regex for handle or channel id in url
-      if input =~ /\/channel\/(UC[\w-]{21,22})/
+    if decoded_input.include?('youtube.com') || decoded_input.include?('youtu.be')
+      # simple regex for channel id in url
+      if decoded_input =~ /\/channel\/(UC[\w-]{21,22})/
         return $1
-      elsif input =~ /@([\w.-]+)/
+      # handle detection: support any characters after @ (except common URL separators)
+      elsif decoded_input =~ /@([^\/\?\s]+)/
         return fetch_id_by_handle($1)
       end
     end
 
     # Treat as handle if starts with @
-    if input.start_with?('@')
-      return fetch_id_by_handle(input[1..-1])
+    if decoded_input.start_with?('@')
+      return fetch_id_by_handle(decoded_input[1..-1])
     end
 
     nil

@@ -19,7 +19,11 @@ Rails.application.routes.draw do
   # Defines the root path route ("/")
   root "videos#index"
   resources :channels, only: [:index, :new, :create, :destroy, :edit, :update]
-  resources :videos, only: [:index, :show]
+  resources :videos, only: [:index, :show] do
+    member do
+      patch :summarize
+    end
+  end
   resources :rss_feeds, only: [:index, :create, :destroy] do
     resources :subscriptions, only: [:create, :destroy]
     member do
@@ -38,6 +42,7 @@ Rails.application.routes.draw do
     end
   end
   resources :topic_trackers, only: [:index, :create, :destroy]
+  resources :recommendations, only: [:index]
   get 'search', to: 'search#index'
   get 'newsletter/preview', to: 'newsletters#preview', as: :newsletter_preview
   resource :sync, only: [:create]

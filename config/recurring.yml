@@ -5,3 +5,8 @@ rss_fetch_job:
   class: RssFetchJob
   schedule: "every 1 hour"
   queue: default
+
+video_fetch_job:
+  class: VideoFetchJob
+  schedule: "every 1 hour"
+  queue: default

@@ -1,0 +1,47 @@
+<div class="max-w-4xl mx-auto px-4 py-8">
+  <div class="mb-8 flex items-center justify-between">
+    <h1 class="text-3xl font-bold text-gray-900 dark:text-white flex items-center gap-2">
+      <span class="text-indigo-600">✨</span> 오늘의 AI 브리핑
+    </h1>
+    <div class="text-sm text-gray-500 dark:text-gray-400">
+      <%= Time.current.strftime("%Y년 %m월 %d일") %>
+    </div>
+  </div>
+
+  <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-xl overflow-hidden border border-gray-100 dark:border-gray-700">
+    <div class="bg-indigo-600 px-6 py-4">
+      <h2 class="text-white font-semibold flex items-center gap-2">
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+          <path fill-rule="evenodd" d="M11.3 1.047a1 1 0 01.8 1.451l-1.8 3.188 3.323 1.107a1 1 0 01.43 1.554l-7 10a1 1 0 01-1.455-1.213l1.838-5.516-3.17-1.056a1 1 0 01-.43-1.554l7-10a1 1 0 011.064-.461z" clip-rule="evenodd" />
+        </svg>
+        당신만을 위한 핵심 요약
+      </h2>
+    </div>
+    
+    <div class="p-8 prose dark:prose-invert max-w-none">
+      <div class="whitespace-pre-wrap leading-relaxed text-gray-700 dark:text-gray-300 text-lg">
+        <%= @briefing %>
+      </div>
+    </div>
+
+    <div class="bg-gray-50 dark:bg-gray-900/50 px-6 py-4 border-t border-gray-100 dark:border-gray-700">
+      <div class="flex items-center justify-between">
+        <div class="text-sm text-gray-500 dark:text-gray-400">
+          분석된 키워드: 
+          <% current_user.topic_trackers.each do |tracker| %>
+            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-indigo-100 text-indigo-800 dark:bg-indigo-900 dark:text-indigo-200 mr-1">
+              #<%= tracker.keyword %>
+            </span>
+          <% end %>
+        </div>
+        <%= link_to "키워드 설정", topic_trackers_path, class: "text-sm font-medium text-indigo-600 hover:text-indigo-500 dark:text-indigo-400" %>
+      </div>
+    </div>
+  </div>
+
+  <div class="mt-8 text-center">
+    <p class="text-gray-500 dark:text-gray-400 text-sm">
+      정보가 부족한가요? 더 많은 키워드를 등록하거나 RSS 피드를 추가해보세요.
+    </p>
+  </div>
+</div>
