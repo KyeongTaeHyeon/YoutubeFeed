@@ -16,6 +16,7 @@ class VideoFetchJob < ApplicationJob
           video = channel.videos.find_or_initialize_by(video_id: v_data[:video_id])
           if video.new_record?
             video.update(v_data)
+            AiSummaryJob.perform_later("Video", video.id)
             new_count += 1
           end
         end

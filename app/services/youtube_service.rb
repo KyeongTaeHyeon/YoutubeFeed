@@ -1,6 +1,7 @@
 require 'net/http'
 require 'json'
 require 'uri'
+require 'open3'
 
 class YoutubeService
   BASE_URL = 'https://www.googleapis.com/youtube/v3'
@@ -77,27 +78,13 @@ class YoutubeService
   end
 
   def fetch_video_transcript(video_id)
-    # This is a simplified version of fetching transcripts.
-    # In a real production environment, you might use a dedicated gem or an external API.
-    # For now, we will use a common scraping-based approach or a placeholder that explains the logic.
-    # YouTube transcripts are usually available at a specific URL in XML/JSON format.
-    
     begin
-      # 1. Get video page to find the caption track URL
-      video_url = "https://www.youtube.com/watch?v=#{video_id}"
-      response = HTTParty.get(video_url)
-      return nil unless response.success?
-
-      # 2. Extract caption data from the page (this is a simplified regex)
-      # In practice, using a gem like 'youtube-transcript' is much more robust.
-      if response.body =~ /"captionTracks":\[\{"baseUrl":"([^"]+)"/
-        caption_url = $1.gsub('\u0026', '&')
-        caption_response = HTTParty.get(caption_url)
-        return nil unless caption_response.success?
-        
-        # 3. Clean up XML tags to get plain text
-        transcript = caption_response.body.gsub(/<[^>]+>/, ' ').gsub(/\s+/, ' ').strip
-        return transcript
+      # 윈도우 인코딩 문제를 해결하기 위해 UTF-8 명시
+      cmd = "python -m youtube_transcript_api #{video_id} --format text"
+      transcript = Open3.capture3(cmd)[0].force_encoding('UTF-8').strip
+      
+      if transcript.present? && !transcript.include?("Could not retrieve")
+        return transcript.gsub(/\s+/, ' ')
       end
     rescue => e
       Rails.logger.error "Error fetching transcript for #{video_id}: #{e.message}"

@@ -15,64 +15,70 @@ class AiSummaryService
   ]
 
   def self.summarize_video(transcript, title)
-    return nil if transcript.blank?
-    
     prompt = <<~PROMPT
-      다음은 유튜브 영상의 자막 전체 내용입니다. 영상의 제목은 "#{title}" 입니다.
-      이 내용을 바탕으로 다음 형식에 맞춰 한국어로 요약해주세요:
-
-      1. **전체 핵심 요약 (3줄)**: 영상이 궁극적으로 전달하려는 메시지를 요약하세요.
-      2. **주요 포인트**: 영상에서 언급된 핵심 내용 3~5가지를 불렛포인트로 정리하세요.
-      3. **결론 및 인사이트**: 이 영상을 통해 얻을 수 있는 유익한 정보나 시사점을 작성하세요.
-
-      자막 내용:
-      #{transcript[0..15000]}
+      유튜브 영상 내용을 요약해주세요.
+      제목: "#{title}"
+      #{transcript.present? ? "자막 내용:\n#{transcript[0..15000]}" : "상세 설명 기반으로 실제 내용을 추론하여 요약해주세요."}
+      
+      반드시 아래 JSON 형식을 지켜주세요:
+      {
+        "summary": "1. 핵심 요약\\n2. 주요 포인트\\n3. 결론",
+        "keywords": "키워드1, 키워드2..."
+      }
     PROMPT
-
-    generate_summary(prompt)
+    generate_json_summary(prompt)
   end
 
-  def self.summarize(text)
+  def self.summarize_article(text)
     return nil if text.blank?
-    prompt = "다음 뉴스 기사를 한국어로 핵심만 3줄로 요약해줘:\n\n#{text}"
-    generate_summary(prompt)
+    prompt = <<~PROMPT
+      다음 뉴스 기사를 한국어로 요약하고 키워드를 뽑아주세요.
+      반드시 아래 JSON 형식을 지켜주세요:
+      {
+        "summary": "핵심 내용 3줄 요약",
+        "keywords": "키워드1, 키워드2, 키워드3"
+      }
+
+      기사 내용:
+      #{text}
+    PROMPT
+    generate_json_summary(prompt)
   end
 
   private
 
-  def self.generate_summary(prompt)
+  def self.generate_json_summary(prompt)
     api_key = ENV['GEMINI_API_KEY']
-    return "API Key가 설정되지 않았습니다." unless api_key
+    return { summary: "API Key 설정 오류", keywords: "" } unless api_key
 
-    headers = {
-      'Content-Type' => 'application/json',
-      'x-goog-api-key' => api_key
-    }
-
-    body = {
-      contents: [{
-        parts: [{ text: prompt }]
-      }]
-    }.to_json
-
-    last_error = nil
+    headers = { 'Content-Type' => 'application/json', 'x-goog-api-key' => api_key }
+    body = { contents: [{ parts: [{ text: prompt }] }] }.to_json
 
     MODELS.each do |model|
       begin
         response = post("/models/#{model}:generateContent", headers: headers, body: body)
-
         if response.success?
           result = JSON.parse(response.body)
-          summary = result.dig('candidates', 0, 'content', 'parts', 0, 'text')
-          return summary&.strip || "요약된 내용이 없습니다."
-        elsif response.code == 429 || response.code == 503
-          next
+          raw_text = result.dig('candidates', 0, 'content', 'parts', 0, 'text')
+          # JSON 추출 로직 보강
+          json_match = raw_text.match(/\{[\s\S]*\}/m)
+          if json_match
+            begin
+              parsed = JSON.parse(json_match[0])
+              return { 
+                summary: parsed['summary'] || "요약 내용 없음", 
+                keywords: parsed['keywords'] || "" 
+              }
+            rescue JSON::ParserError
+              return { summary: raw_text[0..500], keywords: "" }
+            end
+          end
         end
       rescue => e
+        Rails.logger.error "Gemini API Error (#{model}): #{e.message}"
         next
       end
     end
-
-    "요약 생성 실패"
+    { summary: "AI 서비스 응답 지연 또는 오류", keywords: "" }
   end
 end

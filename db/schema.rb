@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_02_12_150535) do
+ActiveRecord::Schema[8.1].define(version: 2026_02_14_145000) do
   create_table "categories", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.string "name"
@@ -47,7 +47,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_02_12_150535) do
     t.text "content"
     t.datetime "created_at", null: false
     t.text "description"
+    t.boolean "is_recommended", default: false
     t.boolean "is_saved"
+    t.string "keywords"
     t.datetime "published_at"
     t.integer "rss_feed_id", null: false
     t.text "summary"
@@ -196,7 +198,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_02_12_150535) do
     t.datetime "created_at", null: false
     t.boolean "is_active"
     t.string "keyword"
-    t.integer "rss_feed_id", null: false
+    t.integer "rss_feed_id"
     t.datetime "updated_at", null: false
     t.integer "user_id"
     t.index ["rss_feed_id"], name: "index_topic_trackers_on_rss_feed_id"
@@ -207,6 +209,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_02_12_150535) do
     t.datetime "created_at", null: false
     t.string "email", default: "", null: false
     t.string "encrypted_password", default: "", null: false
+    t.text "interest_keywords"
     t.datetime "remember_created_at"
     t.datetime "reset_password_sent_at"
     t.string "reset_password_token"
@@ -219,7 +222,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_02_12_150535) do
     t.integer "channel_id", null: false
     t.datetime "created_at", null: false
     t.text "description"
+    t.boolean "is_recommended", default: false
+    t.string "keywords"
     t.datetime "published_at"
+    t.text "summary"
     t.string "thumbnail_url"
     t.string "title"
     t.datetime "updated_at", null: false

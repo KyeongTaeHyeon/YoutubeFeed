@@ -42,7 +42,9 @@ Rails.application.routes.draw do
     end
   end
   resources :topic_trackers, only: [:index, :create, :destroy]
-  resources :recommendations, only: [:index]
+  resources :recommendations, only: [:index] do
+    post :update_interests, on: :collection
+  end
   get 'search', to: 'search#index'
   get 'newsletter/preview', to: 'newsletters#preview', as: :newsletter_preview
   resource :sync, only: [:create]

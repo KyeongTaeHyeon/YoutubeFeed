@@ -44,7 +44,7 @@ class RssService
       )
       
       # Trigger Auto-Summarization in background
-      AiSummaryJob.perform_later(article.id) if article.persisted?
+      AiSummaryJob.perform_later("RssArticle", article.id) if article.persisted?
     end
     
     rss_feed.touch(:last_fetched_at)
