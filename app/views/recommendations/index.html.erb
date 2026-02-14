@@ -24,6 +24,89 @@
       </div>
     </div>
 
+    <!-- 1. New Viral Discoveries (NOT SUBSCRIBED) -->
+    <% new_discoveries = @service.discover_new_viral_videos %>
+    <div class="bg-indigo-50 dark:bg-indigo-900/30 p-6 border-t border-indigo-100 dark:border-indigo-800">
+      <h3 class="text-lg font-bold text-indigo-900 dark:text-indigo-100 mb-4 flex items-center gap-2">
+        <span class="text-xl">✨</span> 당신이 아직 모르는 새로운 떡상 영상
+      </h3>
+      <% if new_discoveries.any? %>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          <% new_discoveries.each do |video| %>
+            <div class="bg-white dark:bg-gray-800 p-4 rounded-xl shadow-md border border-indigo-100 dark:border-indigo-900 flex flex-col gap-3">
+              <div class="flex gap-3">
+                <img src="<%= video[:channel_thumbnail] %>" class="w-10 h-10 rounded-full border border-indigo-200">
+                <div class="min-w-0">
+                  <h4 class="text-xs font-bold text-gray-900 dark:text-white truncate"><%= video[:channel_title] %></h4>
+                  <p class="text-[10px] text-gray-500">구독자 <%= number_to_human(video[:subscriber_count]) %>명</p>
+                </div>
+              </div>
+              <h4 class="text-sm font-bold text-gray-900 dark:text-white line-clamp-2 h-10"><%= video[:title] %></h4>
+              <div class="mt-auto flex items-center justify-between">
+                <span class="text-[10px] px-2 py-0.5 bg-indigo-100 text-indigo-700 rounded-full font-bold">
+                  성과 <%= video[:viral_score] %>배
+                </span>
+                <span class="text-[10px] text-gray-500">조회 <%= number_to_human(video[:view_count]) %>회</span>
+              </div>
+              <%= button_to "채널 구독하기", channels_path(channel_id: video[:channel_id]), method: :post, class: "mt-2 w-full py-1.5 bg-indigo-600 text-white text-[10px] rounded-lg hover:bg-indigo-700 font-bold transition-colors" %>
+            </div>
+          <% end %>
+        </div>
+      <% else %>
+        <p class="text-sm text-indigo-600/60 dark:text-indigo-400/60 py-4 italic">
+          새로운 떡상 채널을 탐색 중입니다. 키워드를 더 등록해 보세요!
+        </p>
+      <% end %>
+    </div>
+
+    <!-- 2. Existing Feed Viral (SUBSCRIBED) -->
+    <% subscribed_viral = @service.subscribed_viral_videos %>
+    <% if subscribed_viral.any? %>
+      <div class="bg-gray-50 dark:bg-gray-900/50 p-6 border-t border-gray-100 dark:border-gray-700">
+        <h3 class="text-lg font-bold text-gray-900 dark:text-white mb-4 flex items-center gap-2">
+          <span class="text-xl">🚀</span> 내 피드에서 떡상 중인 영상
+        </h3>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <% subscribed_viral.each do |video| %>
+            <div class="bg-white dark:bg-gray-800 p-4 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 flex gap-4">
+              <img src="<%= video.thumbnail_url %>" class="w-24 h-16 object-cover rounded-lg">
+              <div class="flex-1 min-w-0">
+                <h4 class="text-sm font-bold text-gray-900 dark:text-white line-clamp-1"><%= video.title %></h4>
+                <div class="mt-1 flex items-center gap-2">
+                  <span class="text-[10px] px-2 py-0.5 bg-red-100 text-red-700 rounded-full font-bold">
+                    <%= video.viral_score %>배 조회
+                  </span>
+                </div>
+              </div>
+            </div>
+          <% end %>
+        </div>
+      </div>
+    <% end %>
+
+    <!-- New Recommended Channels -->
+    <% recommended_channels = @service.discover_viral_channels %>
+    <% if recommended_channels.any? %>
+      <div class="bg-white dark:bg-gray-800 p-6 border-t border-gray-100 dark:border-gray-700">
+        <h3 class="text-lg font-bold text-gray-900 dark:text-white mb-4 flex items-center gap-2">
+          <span class="text-xl">💎</span> 당신을 위한 새로운 알짜 채널 추천
+        </h3>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <% recommended_channels.each do |channel| %>
+            <div class="border border-gray-100 dark:border-gray-700 rounded-xl p-4 text-center hover:bg-gray-50 dark:hover:bg-gray-900/50 transition-colors">
+              <img src="<%= channel[:thumbnail_url] %>" class="w-16 h-16 rounded-full mx-auto mb-3 border-2 border-indigo-500 p-0.5">
+              <h4 class="text-sm font-bold text-gray-900 dark:text-white truncate mb-1"><%= channel[:title] %></h4>
+              <p class="text-[10px] text-gray-500 mb-2">구독자 <%= number_to_human(channel[:subscriber_count]) %>명</p>
+              <div class="text-[9px] bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400 p-2 rounded-lg mb-3">
+                <%= channel[:reason] %>
+              </div>
+              <%= button_to "채널 추가", channels_path(channel_id: channel[:channel_id]), method: :post, class: "w-full py-1.5 bg-indigo-600 text-white text-xs rounded-lg hover:bg-indigo-700 font-bold transition-colors" %>
+            </div>
+          <% end %>
+        </div>
+      </div>
+    <% end %>
+
     <div class="bg-gray-50 dark:bg-gray-900/50 px-6 py-4 border-t border-gray-100 dark:border-gray-700">
       <div class="flex items-center justify-between">
         <div class="text-sm text-gray-500 dark:text-gray-400">

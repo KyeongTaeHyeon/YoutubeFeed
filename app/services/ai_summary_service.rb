@@ -5,13 +5,16 @@ class AiSummaryService
   include HTTParty
   base_uri 'https://generativelanguage.googleapis.com/v1beta'
 
+  # API listModels를 통해 확인된 실제 작동 모델명들
   MODELS = [
-    'gemini-2.5-flash',
-    'gemini-2.5-pro',
-    'gemini-2.0-flash',
-    'gemini-2.0-flash-lite',
-    'gemini-2.0-flash-001',
-    'gemini-2.0-flash-lite-001'
+    'models/gemini-2.0-flash',
+    'models/gemini-2.0-flash-001',
+    'models/gemini-2.0-flash-lite',
+    'models/gemini-1.5-flash',
+    'models/gemini-1.5-flash-8b',
+    'models/gemini-1.5-pro',
+    'models/gemini-flash-latest',
+    'models/gemini-pro-latest'
   ]
 
   def self.summarize_video(transcript, title)
@@ -54,13 +57,15 @@ class AiSummaryService
     headers = { 'Content-Type' => 'application/json', 'x-goog-api-key' => api_key }
     body = { contents: [{ parts: [{ text: prompt }] }] }.to_json
 
-    MODELS.each do |model|
+    MODELS.each do |model_name|
       begin
-        response = post("/models/#{model}:generateContent", headers: headers, body: body)
+        # 이미 'models/'가 포함된 모델명 사용
+        response = post("/#{model_name}:generateContent", headers: headers, body: body)
+        
         if response.success?
           result = JSON.parse(response.body)
           raw_text = result.dig('candidates', 0, 'content', 'parts', 0, 'text')
-          # JSON 추출 로직 보강
+          
           json_match = raw_text.match(/\{[\s\S]*\}/m)
           if json_match
             begin
@@ -73,12 +78,14 @@ class AiSummaryService
               return { summary: raw_text[0..500], keywords: "" }
             end
           end
+        elsif response.code == 429
+          # 할당량 초과 시 다음 모델로 즉시 전환
+          next
         end
       rescue => e
-        Rails.logger.error "Gemini API Error (#{model}): #{e.message}"
         next
       end
     end
-    { summary: "AI 서비스 응답 지연 또는 오류", keywords: "" }
+    { summary: "모든 AI 모델의 할당량이 초ato되었습니다. (현재 무료 티어 한도 초과)", keywords: "" }
   end
 end

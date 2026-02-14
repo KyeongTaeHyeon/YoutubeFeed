@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_02_14_145000) do
+ActiveRecord::Schema[8.1].define(version: 2026_02_14_161227) do
   create_table "categories", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.string "name"
@@ -25,6 +25,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_02_14_145000) do
     t.string "custom_url"
     t.text "description"
     t.datetime "last_synced_at"
+    t.integer "subscriber_count", default: 0
     t.string "thumbnail_url"
     t.string "title"
     t.datetime "updated_at", null: false
@@ -230,6 +231,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_02_14_145000) do
     t.string "title"
     t.datetime "updated_at", null: false
     t.string "video_id"
+    t.integer "view_count", default: 0
     t.index ["channel_id"], name: "index_videos_on_channel_id"
     t.index ["video_id"], name: "index_videos_on_video_id"
   end

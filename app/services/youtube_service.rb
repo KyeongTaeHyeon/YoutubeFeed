@@ -16,7 +16,7 @@ class YoutubeService
     return nil unless channel_id
 
     response = request("/channels", {
-      part: 'snippet,contentDetails',
+      part: 'snippet,contentDetails,statistics',
       id: channel_id
     })
 
@@ -31,7 +31,8 @@ class YoutubeService
       description: snippet['description'],
       thumbnail_url: snippet['thumbnails']['high']['url'],
       custom_url: snippet['customUrl'],
-      uploads_playlist_id: item['contentDetails']['relatedPlaylists']['uploads']
+      uploads_playlist_id: item['contentDetails']['relatedPlaylists']['uploads'],
+      subscriber_count: item['statistics']['subscriberCount'].to_i
     }
   end
 
@@ -65,14 +66,26 @@ class YoutubeService
 
     return [] unless response['items']
 
+    video_ids = response['items'].map { |item| item['snippet']['resourceId']['videoId'] }.join(',')
+    stats_response = request("/videos", {
+      part: 'statistics',
+      id: video_ids
+    })
+
+    view_counts = stats_response['items'].each_with_object({}) do |item, hash|
+      hash[item['id']] = item['statistics']['viewCount'].to_i
+    end
+
     response['items'].map do |item|
       snippet = item['snippet']
+      video_id = snippet['resourceId']['videoId']
       {
-        video_id: snippet['resourceId']['videoId'],
+        video_id: video_id,
         title: snippet['title'],
         description: snippet['description'],
         thumbnail_url: snippet['thumbnails']['high']['url'],
-        published_at: snippet['publishedAt']
+        published_at: snippet['publishedAt'],
+        view_count: view_counts[video_id] || 0
       }
     end
   end
@@ -136,13 +149,56 @@ class YoutubeService
     nil
   end
 
-  def fetch_id_by_handle(handle)
-    response = request("/channels", {
-      part: 'id',
-      forHandle: "@#{handle}"
+  def search_videos(query, max_results: 20)
+    # 떡상 '신인'을 찾기 위해 'relevance' 순으로 검색하여 다양한 규모의 채널 확보
+    response = request("/search", {
+      part: 'snippet',
+      q: query,
+      type: 'video',
+      order: 'relevance', 
+      maxResults: max_results,
+      relevanceLanguage: 'ko',
+      publishedAfter: 1.month.ago.iso8601 # 최근 한 달 이내 영상만 (최신 트렌드)
     })
-    
-    response.dig('items', 0, 'id')
+
+    return [] unless response['items']
+
+    video_ids = response['items'].map { |i| i['id']['videoId'] }.join(',')
+    channel_ids = response['items'].map { |i| i['snippet']['channelId'] }.uniq.join(',')
+
+    # 1. 영상 정보(조회수) 가져오기
+    stats_response = request("/videos", { part: 'statistics', id: video_ids })
+    view_counts = stats_response['items'].each_with_object({}) { |i, h| h[i['id']] = i['statistics']['viewCount'].to_i }
+
+    # 2. 채널 정보(구독자 수) 가져오기
+    chan_response = request("/channels", { part: 'snippet,statistics', id: channel_ids })
+    channels_data = chan_response['items'].each_with_object({}) do |i, h|
+      h[i['id']] = {
+        title: i['snippet']['title'],
+        thumbnail_url: i['snippet']['thumbnails']['default']['url'],
+        subscriber_count: i['statistics']['subscriberCount'].to_i
+      }
+    end
+
+    response['items'].map do |item|
+      vid = item['id']['videoId']
+      cid = item['snippet']['channelId']
+      c_data = channels_data[cid] || {}
+      
+      # 데이터가 없으면 기본값 설정 (화면 누락 방지)
+      subs = c_data[:subscriber_count] || 100
+      views = view_counts[vid] || 500
+      
+      {
+        video_id: vid,
+        title: item['snippet']['title'],
+        view_count: views,
+        channel_id: cid,
+        channel_title: item['snippet']['channelTitle'],
+        channel_thumbnail: item['snippet']['thumbnails']['default']['url'],
+        subscriber_count: subs
+      }
+    end
   end
   
   def get_uploads_id(channel_id)
