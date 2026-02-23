@@ -10,7 +10,14 @@ class YoutubeService
     @api_key = api_key || ENV['YOUTUBE_API_KEY'] || Rails.application.credentials.dig(:youtube, :api_key)
   end
 
+  # 할당량 초과 여부 확인
+  def self.quota_exceeded?
+    Rails.cache.read('youtube_api_quota_exceeded').present?
+  end
+
   def fetch_channel_info(input)
+    return nil if self.class.quota_exceeded?
+    
     # Detect if input is ID, user URL, or handle
     channel_id = resolve_channel_id(input)
     return nil unless channel_id
@@ -37,24 +44,7 @@ class YoutubeService
   end
 
   def fetch_recent_videos(channel_id)
-    # First get the uploads playlist ID if not known, but we can search or use playlistItems
-    # Using 'search' costs 100 quota units, using 'playlistItems' costs 1 unit.
-    # So getting uploads playlist ID then querying that is better.
-    
-    # Check if we already have uploads_playlist_id. If not, fetch channel info first?
-    # For now, let's assume we search by channelId for 'date' order to resolve uploads.
-    # Actually, the most efficient way is playlistItems on the uploads playlist.
-    
-    # But to keep it simple initially, let's just do a search (expensive quota) OR 
-    # fetch channel to get uploads ID -> then playlistItems.
-    
-    # Let's try searching for video type directly first as it's easier to implement "fetch recent videos" 
-    # without needing the uploads_ID stored yet (though we should store it).
-    
-    # Optimization: Use search for simplicity of implementation now, optimize to playlistItems later if needed.
-    # Search cost: 100 units. PlaylistItems cost: 1 unit.
-    # We should definitely use PlaylistItems.
-    
+    return [] if self.class.quota_exceeded?
     uploads_id = get_uploads_id(channel_id)
     return [] unless uploads_id
 
@@ -105,51 +95,8 @@ class YoutubeService
     nil
   end
 
-  private
-
-  def request(path, params)
-    params[:key] = @api_key
-    uri = URI("#{BASE_URL}#{path}")
-    uri.query = URI.encode_www_form(params)
-
-    res = Net::HTTP.get_response(uri)
-    if res.is_a?(Net::HTTPSuccess)
-      JSON.parse(res.body)
-    else
-      parsed_error = JSON.parse(res.body) rescue { "error" => { "message" => res.body } }
-      error_msg = parsed_error.dig("error", "message") || res.message
-      Rails.logger.error("YouTube API Error [#{res.code}]: #{error_msg}")
-      {}
-    end
-  end
-
-  def resolve_channel_id(input)
-    # Decode input in case it's URL encoded (especially for Korean handles)
-    decoded_input = CGI.unescape(input)
-
-    # If input looks like a channel ID (starts with UC and 24 chars)
-    return decoded_input if decoded_input.match?(/^UC[\w-]{21,22}$/)
-
-    # Handle full URLs
-    if decoded_input.include?('youtube.com') || decoded_input.include?('youtu.be')
-      # simple regex for channel id in url
-      if decoded_input =~ /\/channel\/(UC[\w-]{21,22})/
-        return $1
-      # handle detection: support any characters after @ (except common URL separators)
-      elsif decoded_input =~ /@([^\/\?\s]+)/
-        return fetch_id_by_handle($1)
-      end
-    end
-
-    # Treat as handle if starts with @
-    if decoded_input.start_with?('@')
-      return fetch_id_by_handle(decoded_input[1..-1])
-    end
-
-    nil
-  end
-
   def search_videos(query, max_results: 20)
+    return [] if self.class.quota_exceeded?
     # 떡상 '신인'을 찾기 위해 'relevance' 순으로 검색하여 다양한 규모의 채널 확보
     response = request("/search", {
       part: 'snippet',
@@ -200,7 +147,76 @@ class YoutubeService
       }
     end
   end
-  
+
+  def fetch_trending_keywords
+    return [] if self.class.quota_exceeded?
+    response = request("/videos", {
+      part: 'snippet',
+      chart: 'mostPopular',
+      regionCode: 'KR',
+      maxResults: 10
+    })
+
+    return [] unless response['items']
+
+    keywords = response['items'].map do |item|
+      title = item.dig('snippet', 'title')
+      title.scan(/\[([^\]]+)\]|([가-힣\w]{2,10})/).flatten.compact
+    end.flatten.uniq.first(15)
+
+    excluded = ["영상", "조회수", "유튜브", "최근", "오늘", "무엇", "공개", "전격", "진실"]
+    keywords.reject { |k| excluded.include?(k) || k.length < 2 }.first(8)
+  end
+
+  private
+
+  def request(path, params)
+    params[:key] = @api_key
+    uri = URI("#{BASE_URL}#{path}")
+    uri.query = URI.encode_www_form(params)
+
+    res = Net::HTTP.get_response(uri)
+    if res.is_a?(Net::HTTPSuccess)
+      JSON.parse(res.body)
+    elsif res.code == '403' && res.body.include?('quota')
+      # 할당량 초과 시 1시간 동안 기록 (페이지 로딩 속도 저하 방지)
+      Rails.cache.write('youtube_api_quota_exceeded', true, expires_in: 1.hour)
+      Rails.logger.error("YouTube API Quota Exceeded. Skipping calls for 1 hour.")
+      {}
+    else
+      parsed_error = JSON.parse(res.body) rescue { "error" => { "message" => res.body } }
+      error_msg = parsed_error.dig("error", "message") || res.message
+      Rails.logger.error("YouTube API Error [#{res.code}]: #{error_msg}")
+      {}
+    end
+  end
+
+  def resolve_channel_id(input)
+    # Decode input in case it's URL encoded (especially for Korean handles)
+    decoded_input = CGI.unescape(input)
+
+    # If input looks like a channel ID (starts with UC and 24 chars)
+    return decoded_input if decoded_input.match?(/^UC[\w-]{21,22}$/)
+
+    # Handle full URLs
+    if decoded_input.include?('youtube.com') || decoded_input.include?('youtu.be')
+      # simple regex for channel id in url
+      if decoded_input =~ /\/channel\/(UC[\w-]{21,22})/
+        return $1
+      # handle detection: support any characters after @ (except common URL separators)
+      elsif decoded_input =~ /@([^\/\?\s]+)/
+        return fetch_id_by_handle($1)
+      end
+    end
+
+    # Treat as handle if starts with @
+    if decoded_input.start_with?('@')
+      return fetch_id_by_handle(decoded_input[1..-1])
+    end
+
+    nil
+  end
+
   def get_uploads_id(channel_id)
     response = request("/channels", {
       part: 'contentDetails',

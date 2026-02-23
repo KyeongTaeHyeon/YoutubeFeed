@@ -31,6 +31,10 @@ class TopicTrackersController < ApplicationController
 
     tracker = current_user.topic_trackers.build(keyword: keyword, rss_feed: rss_feed, is_active: true)
     if tracker.save
+      # 키워드가 바뀌었으므로 추천 캐시 초기화
+      Rails.cache.delete("viral_videos_discovery_#{current_user.id}")
+      Rails.cache.delete("viral_channels_discovery_#{current_user.id}")
+
       # Fetch articles immediately
       RssService.new.update_feed(rss_feed)
       redirect_to topic_trackers_path, notice: "Now tracking '#{keyword}'. Articles are being fetched."
@@ -42,6 +46,9 @@ class TopicTrackersController < ApplicationController
   def destroy
     tracker = TopicTracker.find(params[:id])
     tracker.destroy
+    # 키워드 삭제 시 캐시 초기화
+    Rails.cache.delete("viral_videos_discovery_#{current_user.id}")
+    Rails.cache.delete("viral_channels_discovery_#{current_user.id}")
     redirect_to topic_trackers_path, notice: "Stopped tracking '#{tracker.keyword}'."
   end
 end

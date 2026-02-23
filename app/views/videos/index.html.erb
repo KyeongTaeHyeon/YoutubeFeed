@@ -39,23 +39,37 @@
           <% end %>
           
           <div class="p-4 flex flex-col flex-1">
-            <h3 class="text-base font-semibold text-gray-900 dark:text-white line-clamp-2 mb-2 leading-snug">
+            <h3 class="text-sm font-bold text-gray-900 dark:text-white line-clamp-2 mb-3 leading-snug h-10">
               <%= link_to video.title, video_path(video), class: "hover:text-red-600 dark:hover:text-red-400" %>
             </h3>
             
-            <div class="mt-auto pt-2 flex items-center justify-between">
-              <div class="flex items-center min-w-0">
-                <% if video.channel.thumbnail_url.present? %>
-                  <img src="<%= video.channel.thumbnail_url %>" class="w-6 h-6 rounded-full mr-2 flex-shrink-0">
-                <% end %>
-                <p class="text-xs text-gray-600 dark:text-gray-400 truncate font-medium"><%= video.channel.title %></p>
+            <div class="mt-auto space-y-2">
+              <div class="flex items-center justify-between">
+                <div class="flex items-center min-w-0">
+                  <% if video.channel.thumbnail_url.present? %>
+                    <img src="<%= video.channel.thumbnail_url %>" class="w-5 h-5 rounded-full mr-2 flex-shrink-0">
+                  <% end %>
+                  <p class="text-[11px] text-gray-600 dark:text-gray-400 truncate font-semibold"><%= video.channel.title %></p>
+                </div>
+                <span class="text-[10px] text-gray-400 shrink-0"><%= time_ago_in_words(video.published_at) %> ago</span>
               </div>
-            </div>
-            <p class="text-xs text-gray-400 mt-1"><%= time_ago_in_words(video.published_at) %> ago</p>
 
-            <!-- AI Summary Section -->
-            <div id="summary_<%= video.id %>" class="mt-2">
-              <%= render "videos/summary", video: video if video.summary.present? %>
+              <div class="flex items-center justify-between pt-2 border-t border-gray-50 dark:border-gray-700/50">
+                <div class="flex flex-col">
+                  <span class="text-[10px] text-gray-400 uppercase font-bold">Views / Subs</span>
+                  <div class="flex items-center gap-1.5">
+                    <span class="text-xs font-bold text-gray-700 dark:text-gray-300"><%= number_to_human(video.view_count) %></span>
+                    <span class="text-gray-300 dark:text-gray-600">/</span>
+                    <span class="text-[11px] text-gray-500 dark:text-gray-400"><%= number_to_human(video.channel.subscriber_count) %></span>
+                  </div>
+                </div>
+                <div class="flex flex-col items-end">
+                  <span class="text-[10px] text-gray-400 uppercase font-bold">Viral Score</span>
+                  <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-black <%= video.viral_score >= 1.0 ? 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-400' : 'bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-300' %>">
+                    <%= video.viral_score %>x
+                  </span>
+                </div>
+              </div>
             </div>
           </div>
         </div>

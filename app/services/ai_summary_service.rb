@@ -17,7 +17,13 @@ class AiSummaryService
     'models/gemini-pro-latest'
   ]
 
+  # AI 할당량 초과 여부 확인
+  def self.quota_exceeded?
+    Rails.cache.read('gemini_api_quota_exceeded').present?
+  end
+
   def self.summarize_video(transcript, title)
+    return nil if quota_exceeded?
     prompt = <<~PROMPT
       유튜브 영상 내용을 요약해주세요.
       제목: "#{title}"
@@ -33,6 +39,7 @@ class AiSummaryService
   end
 
   def self.summarize_article(text)
+    return nil if quota_exceeded?
     return nil if text.blank?
     prompt = <<~PROMPT
       다음 뉴스 기사를 한국어로 요약하고 키워드를 뽑아주세요.
@@ -59,7 +66,6 @@ class AiSummaryService
 
     MODELS.each do |model_name|
       begin
-        # 이미 'models/'가 포함된 모델명 사용
         response = post("/#{model_name}:generateContent", headers: headers, body: body)
         
         if response.success?
@@ -79,13 +85,14 @@ class AiSummaryService
             end
           end
         elsif response.code == 429
-          # 할당량 초과 시 다음 모델로 즉시 전환
+          # 할당량 초과 시 기록
+          Rails.cache.write('gemini_api_quota_exceeded', true, expires_in: 30.minutes)
           next
         end
       rescue => e
         next
       end
     end
-    { summary: "모든 AI 모델의 할당량이 초ato되었습니다. (현재 무료 티어 한도 초과)", keywords: "" }
+    nil
   end
 end
